@@ -11,6 +11,8 @@ You are helping someone process astrophotos. This repo gives you the method. You
 
 Rules for every image:
 
+- **Never generate or invent image content.** No image generators, no inpainting, no detail from other photos or from what you know the object looks like. A reference photo is only for comparing. Every step must be one the person could do by hand.
+- Report every repair and every estimate.
 - Originals are only read. Write to a new folder.
 - One step at a time. Look at the picture yourself after each step, small and at full size, before you go on.
 - Measure before you decide, and never check your own result only with your own method.

@@ -1,8 +1,19 @@
 # astrokit
 
-**Teach your AI to process astrophotos.** This repo holds instructions for an AI assistant: the order of the steps, what to check after each one, which choices are taste, and the mistakes already made so yours doesn't have to repeat them.
+**Process your astrophotos with an LLM.** Give this repo to an assistant like Claude, tell it where your stacks are, and it does the processing steps for you. You look at the results and decide what you like.
 
-Made for **[Owl Astro](https://owlastro.com)**. The story behind it: [Teaching an AI to process my astrophotos](https://owlastro.com/guides/teaching-an-ai-to-process).
+> **No generated images.** The LLM doesn't draw, paint or make up anything. It chooses settings and runs normal processing steps on your own data: removing gradients, calibrating colour, stretching, combining. You could do every step by hand in PixInsight. This only saves you the work.
+
+What that means in practice:
+
+- **Your data is the only source of the picture.** No image generator is used, and nothing is added from other photos. A dust map can help to fit the background, but it never goes into the image.
+- **Your stacks are only read,** and every step leaves a file you can open and check.
+- **Sharpening, star removal and noise reduction** use the tools many of us already have, like BlurXTerminator or MLDenoise. Those are neural networks, with the same pros and cons as when you run them yourself. You can leave the sharpening out.
+- **Repairs and estimates are reported,** like covering the leftover smudge of a very bright star, or the blue in stars shot through a dual-band filter.
+
+In the repo are the order of the steps, what to check after each one, which choices are taste, the mistakes we already made, and small tools for the measuring and the maths.
+
+Made for **[Owl Astro](https://owlastro.com)**. The story behind it: [What it took to teach an AI to process my astrophotos](https://owlastro.com/guides/teaching-an-ai-to-process).
 
 It starts from stacked images and covers two routes:
 
@@ -11,9 +22,9 @@ It starts from stacked images and covers two routes:
 | Broadband: L, R, G, B or a colour camera, one field or a mosaic | [skill/astrokit](skill/astrokit/SKILL.md) |
 | Seestar with the LP filter, or another dual-band filter (H-alpha + OIII) | [skill/seestar-dual-band](skill/seestar-dual-band/SKILL.md) |
 
-## Give it to your AI
+## How to use it
 
-Your AI needs to be able to read files and run commands on your computer, like Claude Code. Download the repo:
+Your assistant needs to be able to read files and run commands on your computer, like Claude Code. Download the repo:
 
 ```bash
 git clone https://github.com/chrisvdberge/astrokit.git
@@ -31,12 +42,12 @@ ln -s "$PWD/skill/astrokit" ~/.claude/skills/astrokit
 ln -s "$PWD/skill/seestar-dual-band" ~/.claude/skills/seestar-dual-band
 ```
 
-An AI in a chat window can't run anything, but it can read the skills and guide you through the steps in your own software.
+An LLM in a chat window can't run anything, but it can read the skills and guide you through the steps in your own software.
 
 ## Why are there commands in here too?
 
-An AI is good at choosing and judging, and less good at doing the same calculation twice in the same way. So the measuring and the maths are in small commands that the AI calls: matching panels, fitting a background, splitting H-alpha and OIII, starting PixInsight.
-They are helpers, not a separate program you have to learn. Your AI can also use other tools for any step. All commands and settings: [docs/commands.md](docs/commands.md).
+An LLM is good at choosing and judging, and less good at doing the same calculation twice in the same way. So the measuring and the maths are in small commands that the LLM calls: matching panels, fitting a background, splitting H-alpha and OIII, starting PixInsight.
+They are helpers, not a separate program you have to learn. It can also use other tools for any step. All commands and settings: [docs/commands.md](docs/commands.md).
 
 ## Examples
 
@@ -52,7 +63,7 @@ Straight from the tool, without retouching afterwards. More about both, next to 
 
 ## What you need
 
-- An AI assistant that can run commands
+- An LLM assistant that can run commands
 - [uv](https://docs.astral.sh/uv/), which installs Python and the packages by itself
 - PixInsight with your own licence. For broadband colour calibration also the Gaia DR3 and DR3/SP files
 - Tools for sharpening, star removal and noise. The commands use the three from RC Astro, but there are alternatives:
@@ -65,7 +76,7 @@ Straight from the tool, without retouching afterwards. More about both, next to 
 
 How to use them, and which ones haven't been tested here: [docs/tools.md](docs/tools.md).
 
-Broadband needs internet once per object, for the Gaia stars and the dust map (NASA/IPAC IRSA). Only sky coordinates are sent. What your AI assistant sends to its maker is a separate matter.
+Broadband needs internet once per object, for the Gaia stars and the dust map (NASA/IPAC IRSA). Only sky coordinates are sent. What your assistant sends to its maker is a separate matter.
 
 **Early version.** Used on one Mac (Apple Silicon, PixInsight 1.9.6), with Claude, on three objects. Other assistants, Windows and Linux are untested. Keep a copy of your stacks.
 

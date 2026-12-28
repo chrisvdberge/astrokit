@@ -1,6 +1,6 @@
 # Commands
 
-Reference for the helper commands. Usually your AI runs these; you can also type them yourself. When to use what, and what to check, is in the [skills](../skill).
+Reference for the helper commands. Usually your assistant runs these; you can also type them yourself. When to use what, and what to check, is in the [skills](../skill).
 
 ## Machine settings
 
