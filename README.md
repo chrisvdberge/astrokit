@@ -1,0 +1,125 @@
+# astrokit
+
+Takes integrated deep-sky masters and makes a finished image: joins panels, fits the background, removes satellite trails, runs PixInsight for the parts it does best, and renders the result.
+
+It works for one field or a mosaic, mono L/R/G/B or colour cameras, and L and RGB from different telescopes. It starts from stacked masters, not from raw frames.
+
+## What you need
+
+- [uv](https://docs.astral.sh/uv/) (installs Python and the packages by itself)
+- PixInsight with your own licence, and the Gaia DR3 and DR3/SP files, for `spcc`
+- BlurXTerminator, StarXTerminator and NoiseXTerminator with your own licences, for `rc`
+- Internet once per object, for the Gaia stars and the dust map (NASA/IPAC IRSA). Only sky coordinates are sent.
+
+**Early version.** It has been used on one Mac (Apple Silicon, PixInsight 1.9.6) and on two objects: a two-panel LRGB mosaic and a single LRGB field. The default paths for Windows and Linux are untested. Keep a copy of your masters.
+
+## Machine settings
+
+`~/.config/astrokit/config.toml`:
+
+```toml
+[pixinsight]
+gaia_dr3 = "/path/to/gdr3/*.xpsd"
+gaia_dr3sp = "/path/to/gdr3sp/*.xpsd"
+# app, library, scripts: only if PixInsight is not in the usual place
+```
+
+## Install
+
+```bash
+git clone https://github.com/chrisvdberge/astrokit.git
+cd astrokit
+```
+
+## Use
+
+```bash
+uv run astrokit init "/path/to/object"
+```
+
+Fill in `astrokit.toml`, then run the steps one by one:
+
+| Step | What it does | Look at |
+|---|---|---|
+| `check` | noise, star size and gradient of each master | the table |
+| `align` | matches each master to Gaia, without a prior plate solution | matched %, residual |
+| `warp` | one canvas, panels on the same brightness scale | flux scales |
+| `background` | one joint fit: smooth surface per panel, guided by a dust map | overlap rms, dust test, warnings |
+| `combine` | joins the panels by noise, with soft edges | `mosaic_*.png` |
+| `trails` | optional: finds and removes satellite trails | `trails.png` |
+| `spcc` | plate solve and colour calibration in PixInsight | log |
+| `rc` | BlurX, StarX, NoiseX in PixInsight | log |
+| `finish` | removes leftover star glows and colour blotches, combines L and RGB | log |
+| `render` | stretch, stars, XISF + 16-bit TIFF + JPEG | the image |
+
+`astrokit run <folder> --from X --to Y` runs several. PixInsight runs as a separate instance; one you have open is not touched.
+Your masters are only read. Results go to `astrokit_work/` (several GB, may be deleted afterwards) and `astrokit_final/`.
+
+## Settings
+
+Everything has a default except target, optics and panels.
+
+| Section | Setting (default) | Meaning |
+|---|---|---|
+| target | name, ra, dec; epoch (2016), radius (auto), gaia_limit (16.5) | radius in degrees, larger for wide mosaics; lower the limit in the Milky Way |
+| optics | focal (mm), pixel (micron) | per file: `RGB = { file = "x.xisf", focal = 541, pixel = 5.95 }` |
+| paths | work, final | folders, relative to the settings file |
+| canvas | rotation (auto), scale (auto), box (auto), ra, dec | box = [u0, v0, width, height] in px, as printed by `warp` |
+| background | order (2), dust (true), block (32), overlap_weight (3), saturation (auto) | |
+| | exclude_boxes, exclude_circles | boxes: x0, x1, y0, y1 as fractions 0-1. Circles: ra, dec, radius in degrees |
+| mosaic | feather (220 px), pedestal (0.01) | |
+| trails | threshold (14), max_per_channel (12) | |
+| spcc | red, green, blue, qe, white (Average Spiral Galaxy), roi (auto) | find names with `astrokit curves optolong` |
+| rc.L, rc.RGB | sharpen_stars, sharpen_nonstellar, denoise, denoise_color | |
+| finish | glow_threshold (0.08), glow_cut (0.9), glow_stars | glow_stars = [{ x, y, cut }] for stars inside real nebula |
+| | colour_surface (true), colour_exclude_boxes, chroma_blur, green_cut (0) | |
+| | patches | hand corrections: [{ x, y, rx, ry, neutral, darken }] in canvas px |
+| render.NAME | strength (1), saturation (0.55), sky (0.17), crop (14) | one section per version |
+| | star_brightness (250), star_gamma (1.12), star_saturation (1.5) | |
+
+See `examples/`: a template for a mosaic, and the real settings of a single field from two telescopes.
+
+## How the background works
+
+The hard part of faint dust is that it is weaker than the gradient. A flexible fit removes both.
+
+1. Stars are masked and the free sky is averaged in small blocks.
+2. For each filter, each panel gets its own surface (tilt, or tilt and bowl). In overlaps two panels see the same sky, so any difference must come from the surfaces.
+3. One extra term follows the SFD 100 micron dust map (Schlegel, Finkbeiner & Davis 1998), so the surfaces do not absorb the dust.
+4. Only the surfaces are subtracted. The map never enters the picture, but it does influence the broad brightness balance.
+5. The `dust test` checks if the dust pattern is in your data without the map, against mirrored maps as a control.
+
+## Limits
+
+- The stretch is made for faint dust and nebulae. Bright cores come out flat.
+- Only L, R, G, B. No narrowband combination yet.
+- No distortion beyond third order, so very wide lenses may not fit.
+- Several XISF compression types work; files saved with sub-blocks do not.
+- A finished image still needs a human eye.
+
+## Claude skill
+
+`skill/astrokit/` tells Claude how to use the tool and what to check. Link it into your skills folder:
+
+```bash
+ln -s "$PWD/skill/astrokit" ~/.claude/skills/astrokit
+```
+
+## Tests
+
+```bash
+uv run pytest
+```
+
+## How it was made
+
+The code was written by Claude, an AI model, from what came out of processing Christian van den Berge's images together. The story is on [Owl Astro](https://owlastro.com/guides/teaching-an-ai-to-process).
+
+## Licence
+
+MIT, see `LICENSE`. PixInsight and the RC Astro tools are separate products with their own licences, and this project isn't connected to them.
+
+## Credits
+
+Gaia DR3: ESA/Gaia/DPAC. Dust map: Schlegel, Finkbeiner & Davis (1998), through the NASA/IPAC Infrared Science Archive.
+Filter, sensor and white-reference curves are read from your own PixInsight installation and are not included here.

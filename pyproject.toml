@@ -1,0 +1,18 @@
+[project]
+name = "astrokit"
+version = "0.1.0"
+description = "Join, flatten, colour-calibrate and finish deep-sky masters with Python and PixInsight"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "scipy>=1.12", "astropy>=6", "sep>=1.2", "opencv-python-headless>=4.9", "pillow>=10", "tifffile>=2024.1", "lz4>=4", "certifi"]
+[project.scripts]
+astrokit = "astrokit.cli:main"
+[dependency-groups]
+dev = ["pytest>=8"]
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+[tool.hatch.build.targets.wheel]
+packages = ["src/astrokit"]

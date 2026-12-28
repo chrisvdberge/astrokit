@@ -1,0 +1,46 @@
+# Template: two-panel LRGB mosaic of a dusty field.
+# The target, optics and filters are made-up values: replace them with your own.
+[target]
+name = "MyDustyField"
+ra = 60.0             # degrees, J2000, roughly the middle of the mosaic
+dec = 30.0
+epoch = 2026.9        # date of the images, as a decimal year
+
+[optics]
+focal = 400           # mm
+pixel = 3.76          # micron
+
+[[panel]]
+name = "1"
+L = "panel1/L.xisf"
+R = "panel1/R.xisf"
+G = "panel1/G.xisf"
+B = "panel1/B.xisf"
+
+[[panel]]
+name = "2"
+L = "panel2/L.xisf"
+R = "panel2/R.xisf"
+G = "panel2/G.xisf"
+B = "panel2/B.xisf"
+
+[background]
+# Dense dark clouds are dark in visible light but bright in infrared: leave them out of the fit.
+# x0, x1, y0, y1 as fractions of the canvas
+# exclude_boxes = [[0.10, 0.45, 0.30, 0.70]]
+
+[spcc]
+# Look up the names with: astrokit curves optolong
+red = "Optolong R"
+green = "Optolong G"
+blue = "Optolong B"
+qe = "Ideal QE curve"
+# roi = [2000, 1200, 2200, 1400]       # a neutral patch of sky, if the automatic one is a dark cloud
+
+[finish]
+# green_cut = 0.5
+# Corrections by hand, in canvas pixels:
+# glow_stars = [{ x = 1000, y = 1500, cut = 0.3 }]        # a star inside real nebula: keep its glow
+# patches = [{ x = 2800, y = 3900, rx = 400, ry = 400, neutral = 0.8 }]
+
+[render.v1]           # all defaults

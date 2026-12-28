@@ -1,0 +1,36 @@
+# One field: mono L and colour RGB from two telescopes (Lupus III). The dust map does not fit here.
+[target]
+name = "LupusIII"
+ra = 242.3
+dec = -39.1
+epoch = 2017.54
+radius = 2.6
+gaia_limit = 15.5
+
+[optics]
+focal = 525
+pixel = 5.95
+
+[[panel]]
+name = "1"
+L = "Lum.xisf"
+RGB = { file = "RGB.xisf", focal = 541 }
+
+[background]
+order = 1        # dark site: no light pollution, only a tilt
+dust = false     # dust test: the map does not fit this dark cloud
+
+[spcc]
+red = "Sony Color Sensor R-UVIRcut"
+green = "Sony Color Sensor G-UVIRcut"
+blue = "Sony Color Sensor B-UVIRcut"
+qe = "Ideal QE curve"
+
+[finish]
+green_cut = 0.7
+
+[render.v1]          # all defaults
+
+[render.v2]
+strength = 0.6
+saturation = 0.5

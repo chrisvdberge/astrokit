@@ -1,0 +1,108 @@
+"""Checks on synthetic data: no downloads, no PixInsight."""
+import pickle
+import numpy as np, pytest
+from astrokit import mosaic, stars, trails, xisf
+from astrokit.config import ConfigError, Project, from_plane, to_plane
+
+LOG = lambda m: None
+
+
+def project(d, extra="", panels=1, name="t"):
+    for i in range(panels):
+        xisf.write(d / f"p{i}.xisf", np.full((60, 80), 0.1))
+    t = '[target]\nname="t"\nra=350.0\ndec=60.0\n[optics]\nfocal=500\npixel=5\n' + extra
+    t += "".join(f'[[panel]]\nname="{i}"\nL="p{i}.xisf"\n' for i in range(panels))
+    (d / "astrokit.toml").write_text(t)
+    return Project(d)
+
+
+def test_xisf_roundtrip(tmp_path):
+    a = np.random.default_rng(1).random((3, 40, 50)).astype("f4")
+    xisf.write(tmp_path / "a.xisf", a, [("OBJECT", "a \"b\" & c", "")])
+    assert np.array_equal(xisf.read(tmp_path / "a.xisf"), a)
+    assert xisf.shape(tmp_path / "a.xisf") == (3, 40, 50)
+
+
+def test_plane_roundtrip_across_ra_zero():
+    ra, dec = np.array([359.5, 0.5, 1.0]), np.array([59.0, 61.0, 60.2])
+    r, d = from_plane(to_plane(ra, dec, 0.0, 60.0, 2.0), 0.0, 60.0, 2.0)
+    assert np.allclose((r - ra + 180) % 360 - 180, 0, atol=1e-9) and np.allclose(d, dec, atol=1e-9)
+
+
+@pytest.mark.parametrize("parity,angle", [(1, 37.0), (-1, 205.0)])
+def test_blind_match(parity, angle):
+    from scipy.spatial import cKDTree
+    g = np.random.default_rng(3)
+    S = g.uniform(-4000, 4000, (3000, 2))
+    t = np.radians(angle)
+    R = np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]) @ np.diag([1, parity])
+    off = np.array([900.0, -700.0])
+    pix = (S - off) @ R  # inverse of p @ R.T + off
+    keep = (abs(pix[:, 0]) < 2000) & (abs(pix[:, 1]) < 1500)
+    pb = pix[keep] + g.normal(0, 0.1, (keep.sum(), 2))
+    tree = cKDTree(S)
+    best = max((stars._refine(pb, S, tree, R2, o) for _, R2, o in stars._vote(pb, S, 1.0, 1500)), key=stars._quality)
+    assert stars._quality(best) > 0.95 and best[3] < 0.3
+
+
+def test_joint_background_recovers_surfaces_and_dust():
+    g = np.random.default_rng(5)
+    h, w = 40, 60
+    y, x = np.mgrid[0:h, 0:w]
+    pos = np.stack([x / w * 2 - 1, y / h * 2 - 1], -1)
+    T = stars.terms(pos, 2)
+    ir = np.sin(x / 4.0) * np.cos(y / 5.0)
+    d, true = {}, {}
+    for k, sl in (("a", np.s_[:, :36]), ("b", np.s_[:, 26:])):
+        c = g.normal(0, 0.02, T.shape[-1])
+        c[0] += 1
+        z = np.full((h, w), np.nan)
+        z[sl] = (T @ c + 0.01 * ir + g.normal(0, 3e-4, (h, w)))[sl]
+        d[k] = z
+    s, err, clean, ov = mosaic._fit(d, 1.0, T, ir, np.ones((h, w), bool), 3)
+    assert abs(s[-1] - 0.01) < 3e-4 and ov.std() < 6e-4
+    assert abs(np.nanmean(ov)) < 2e-4
+
+
+def test_trail_removed_and_nebula_kept(tmp_path):
+    P = project(tmp_path)
+    g = np.random.default_rng(7)
+    H, W = 900, 1200
+    y, x = np.mgrid[0:H, 0:W].astype("f4")
+    neb = 0.004 * np.exp(-((x - 600) ** 2 + (y - 450) ** 2) / 2 / 150 ** 2)
+    base = (0.05 + neb + g.normal(0, 1e-3, (H, W))).astype("f4")
+    t = np.radians(63.0)
+    line = 1e-3 * np.exp(-((x * np.cos(t) + y * np.sin(t) - 700) / 1.5) ** 2 / 2)
+    np.save(P.w("mosaic.npy"), (base + line)[None].astype("f4"))
+    trails.trails(P, LOG)
+    out = np.load(P.w("mosaic_clean.npy"))[0]
+    on = line > 5e-4
+    assert abs((out - base)[on].mean()) < 0.7e-4
+    assert abs((out - base)[~on].mean()) < 1e-5
+
+
+def test_clean_image_is_untouched_by_trails(tmp_path):
+    P = project(tmp_path)
+    a = (0.05 + np.random.default_rng(8).normal(0, 1e-3, (1, 900, 1200))).astype("f4")
+    np.save(P.w("mosaic.npy"), a)
+    trails.trails(P, LOG)
+    assert np.array_equal(np.load(P.w("mosaic_clean.npy")), a)
+
+
+def test_flux_scales_chain_and_missing_overlap(tmp_path):
+    P = project(tmp_path, panels=3)
+    f = np.random.default_rng(2).lognormal(0, 1, 300)
+    R = {("0", "L"): dict(star=np.arange(0, 120), flux=f[:120]), ("1", "L"): dict(star=np.arange(60, 220), flux=2 * f[60:220]),
+         ("2", "L"): dict(star=np.arange(150, 300), flux=3 * f[150:300])}
+    s = mosaic.flux_scales(P, R, LOG)
+    assert np.allclose([s[k, "L"] for k in "012"], [1, 2, 3])
+    R["2", "L"] = dict(star=np.arange(1000, 1100), flux=f[:100])
+    with pytest.raises(RuntimeError):
+        mosaic.flux_scales(P, R, LOG)
+
+
+def test_settings_errors(tmp_path):
+    with pytest.raises(ConfigError, match="unknown setting"):
+        project(tmp_path, "[background]\nordre=2\n")
+    with pytest.raises(ConfigError, match="unknown section"):
+        project(tmp_path, "[bacground]\norder=2\n")
