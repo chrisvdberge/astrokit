@@ -158,4 +158,6 @@ Frames and hours used, crop, noise tool with its amount and stage, halo and slop
 
 ## Tested on
 
+Commands and images: `docs/examples.md` in the tool folder. Compare your result with `docs/jellyfish_steps.jpg`: without halo step, all steps, finished by hand.
+
 One finished target, the Jellyfish mosaic, on one Mac. The split gave the same H-alpha and OIII as DBXtract (correlation 1.000). Star colours came out within 0.02 of the first measurement. The halo model matched the one made by hand in the first session (correlation 0.999, largest difference a quarter of the pixel noise).

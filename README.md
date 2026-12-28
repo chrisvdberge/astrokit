@@ -6,6 +6,18 @@ It works for one field or a mosaic, mono L/R/G/B or colour cameras, and L and RG
 
 There is a separate route for [Seestar and dual-band filter data](#seestar-and-dual-band-filters): it splits H-alpha and OIII and makes a HOO or Foraxx image.
 
+## Examples
+
+Straight from the tool, without retouching afterwards. More about both, next to the versions finished by hand: [docs/examples.md](docs/examples.md).
+
+**Dual-band:** the Jellyfish Nebula (IC 443), Seestar S50 with the LP filter, 17.4 hours in two panels.
+
+[![Jellyfish Nebula made with astrokit-dualband](docs/jellyfish.jpg)](docs/examples.md#dual-band-the-jellyfish-nebula)
+
+**Broadband:** the dark cloud Lupus III, mono L and colour RGB from two telescopes, 52 + 52 frames of 10 minutes.
+
+[![Lupus III made with astrokit](docs/lupus3.jpg)](docs/examples.md#broadband-lupus-iii)
+
 ## What you need
 
 - [uv](https://docs.astral.sh/uv/) (installs Python and the packages by itself)
@@ -99,7 +111,7 @@ Start from the linear stack **without** SPCC, because the split needs raw sensor
 NoiseX and MLDenoise belong at different stages. MLDenoise skips parts of starless and stretched images, so it runs on the linear image with the stars in.
 
 The split numbers are for the Seestar S50 (IMX462). For another camera, pass your own with `--coef`.
-All steps write to `dualband/`, or to `--out`. The reasons and pitfalls are in `skill/seestar-dual-band/SKILL.md`.
+All steps write to `dualband/`, or to `--out`. The reasons and pitfalls are in `skill/seestar-dual-band/SKILL.md`, and a worked example with all commands is in [docs/examples.md](docs/examples.md#dual-band-the-jellyfish-nebula).
 
 ## How the background works
 
