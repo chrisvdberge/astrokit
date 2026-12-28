@@ -78,7 +78,7 @@ How to use them, and which ones haven't been tested here: [docs/tools.md](docs/t
 
 Broadband needs internet once per object, for the Gaia stars and the dust map (NASA/IPAC IRSA). Only sky coordinates are sent. What your assistant sends to its maker is a separate matter.
 
-**Early version.** Used on one Mac (Apple Silicon, PixInsight 1.9.6), with Claude, on three objects. Other assistants, Windows and Linux are untested. Keep a copy of your stacks.
+**Used with Claude, on a Mac, with PixInsight.** The steps and checks come from the many images we processed that way. Other LLMs, Windows and Linux should work but are untested. Keep a copy of your stacks.
 
 ## Limits
 
