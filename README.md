@@ -4,6 +4,8 @@ Takes integrated deep-sky masters and makes a finished image: joins panels, fits
 
 It works for one field or a mosaic, mono L/R/G/B or colour cameras, and L and RGB from different telescopes. It starts from stacked masters, not from raw frames.
 
+There is a separate route for [Seestar and dual-band filter data](#seestar-and-dual-band-filters): it splits H-alpha and OIII and makes a HOO or Foraxx image.
+
 ## What you need
 
 - [uv](https://docs.astral.sh/uv/) (installs Python and the packages by itself)
@@ -11,7 +13,7 @@ It works for one field or a mosaic, mono L/R/G/B or colour cameras, and L and RG
 - BlurXTerminator, StarXTerminator and NoiseXTerminator with your own licences, for `rc`
 - Internet once per object, for the Gaia stars and the dust map (NASA/IPAC IRSA). Only sky coordinates are sent.
 
-**Early version.** It has been used on one Mac (Apple Silicon, PixInsight 1.9.6) and on two objects: a two-panel LRGB mosaic and a single LRGB field. The default paths for Windows and Linux are untested. Keep a copy of your masters.
+**Early version.** It has been used on one Mac (Apple Silicon, PixInsight 1.9.6) and on three objects: a two-panel LRGB mosaic, a single LRGB field and a two-panel Seestar mosaic with the LP filter. The default paths for Windows and Linux are untested. Keep a copy of your masters.
 
 ## Machine settings
 
@@ -21,6 +23,7 @@ It works for one field or a mosaic, mono L/R/G/B or colour cameras, and L and RG
 [pixinsight]
 gaia_dr3 = "/path/to/gdr3/*.xpsd"
 gaia_dr3sp = "/path/to/gdr3sp/*.xpsd"
+mldenoise_model = "/path/to/MLDenoise_v42.xmlm"   # only for MLDenoise
 # app, library, scripts: only if PixInsight is not in the usual place
 ```
 
@@ -79,6 +82,24 @@ Everything has a default except target, optics and panels.
 
 See `examples/`: a template for a mosaic, and the real settings of a single field from two telescopes.
 
+## Seestar and dual-band filters
+
+For colour data through the Seestar LP filter or another H-alpha + OIII filter. It needs no settings file.
+Start from the linear stack **without** SPCC, because the split needs raw sensor colour.
+
+| Step | What it does |
+|---|---|
+| `astrokit-dualband prepare stack.xisf` | PixInsight: BlurX and StarX. `--crop X Y W H` cuts off empty borders, `--mldenoise 0.9` runs MLDenoise in between |
+| `astrokit-dualband split starless.xisf` | H-alpha and OIII; reports a slope that only OIII has, `--remove-tilt` takes it out |
+| `astrokit-dualband stretch Ha.xisf OIII.xisf` | the same curve for both |
+| `astrokit-dualband denoise Ha_st.xisf OIII_st.xisf` | PixInsight: NoiseX. Skip this after MLDenoise |
+| `astrokit-dualband finish Ha OIII --stars stars.xisf` | Foraxx or HOO palette, white balance for the stars, PNG and XISF |
+
+NoiseX and MLDenoise belong at different stages. MLDenoise skips parts of starless and stretched images, so it runs on the linear image with the stars in.
+
+The split numbers are for the Seestar S50 (IMX462). For another camera, pass your own with `--coef`.
+All steps write to `dualband/`, or to `--out`. The reasons and pitfalls are in `skill/seestar-dual-band/SKILL.md`.
+
 ## How the background works
 
 The hard part of faint dust is that it is weaker than the gradient. A flexible fit removes both.
@@ -92,17 +113,18 @@ The hard part of faint dust is that it is weaker than the gradient. A flexible f
 ## Limits
 
 - The stretch is made for faint dust and nebulae. Bright cores come out flat.
-- Only L, R, G, B. No narrowband combination yet.
+- The main route does L, R, G and B only. Narrowband only through the dual-band route, and no SHO.
 - No distortion beyond third order, so very wide lenses may not fit.
 - Several XISF compression types work; files saved with sub-blocks do not.
 - A finished image still needs a human eye.
 
-## Claude skill
+## Claude skills
 
-`skill/astrokit/` tells Claude how to use the tool and what to check. Link it into your skills folder:
+`skill/astrokit/` tells Claude how to use the main route and what to check, `skill/seestar-dual-band/` does that for Seestar and dual-band data. Link them into your skills folder:
 
 ```bash
 ln -s "$PWD/skill/astrokit" ~/.claude/skills/astrokit
+ln -s "$PWD/skill/seestar-dual-band" ~/.claude/skills/seestar-dual-band
 ```
 
 ## Tests
@@ -122,4 +144,5 @@ MIT, see `LICENSE`. PixInsight and the RC Astro tools are separate products with
 ## Credits
 
 Gaia DR3: ESA/Gaia/DPAC. Dust map: Schlegel, Finkbeiner & Davis (1998), through the NASA/IPAC Infrared Science Archive.
+The split of dual-band data uses the IMX462 numbers of the DBXtract script for PixInsight. The Foraxx palette is a public PixelMath formula.
 Filter, sensor and white-reference curves are read from your own PixInsight installation and are not included here.

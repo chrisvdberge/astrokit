@@ -1,6 +1,6 @@
 ---
 name: astrokit
-description: Process integrated deep-sky masters (mono L/R/G/B or colour, one field or a mosaic) from the command line with the astrokit tool, which matches panels to Gaia, fits one joint background with an optional dust-map guide, removes satellite trails, runs SPCC and BlurX/StarX/NoiseXTerminator in a separate PixInsight instance, and renders a finished image. Use when the user wants Claude to process, join, flatten or finish stacked masters itself, asks for a mosaic of panels, a dust-guided gradient fit, or mentions astrokit. Not for stacking raw frames, and not for guiding the user click by click through PixInsight.
+description: Process integrated deep-sky masters (mono L/R/G/B or colour, one field or a mosaic) from the command line with the astrokit tool, which matches panels to Gaia, fits one joint background with an optional dust-map guide, removes satellite trails, runs SPCC and BlurX/StarX/NoiseXTerminator in a separate PixInsight instance, and renders a finished image. Use when the user wants Claude to process, join, flatten or finish stacked masters itself, asks for a mosaic of panels, a dust-guided gradient fit, or mentions astrokit. Not for Seestar LP or other dual-band filter data (use seestar-dual-band), not for stacking raw frames, and not for guiding the user click by click through PixInsight.
 ---
 
 # astrokit

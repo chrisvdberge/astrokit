@@ -106,3 +106,41 @@ def test_settings_errors(tmp_path):
         project(tmp_path, "[background]\nordre=2\n")
     with pytest.raises(ConfigError, match="unknown section"):
         project(tmp_path, "[bacground]\norder=2\n")
+
+
+def test_dualband():
+    import pytest
+    from astrokit import dualband as d
+    r = np.random.default_rng(3)
+    y, x = np.mgrid[:600, :600].astype("f4")
+    ha = 2e-3 * np.exp(-((x - 300) ** 2 + (y - 260) ** 2) / 2 / 90 ** 2) + 1e-3
+    o = 0.4 * (ha - 1e-3) + 1.3e-3
+    rgb = np.tensordot(np.linalg.pinv(np.array(d.SENSORS["imx462"])), np.stack([ha, o]), 1).astype("f4")
+    h2, o2 = d.split(rgb, d.SENSORS["imx462"])
+    assert np.allclose(h2, ha, atol=1e-6) and np.allclose(o2, o, atol=1e-6)
+    n = r.normal(0, 1e-5, (2, 600, 600)).astype("f4")
+    # a slope that only OIII has is found, and the nebula stays
+    slope = 4e-5 * (x / 600 - .5)
+    pl, size, _ = d.tilt(ha + n[0], o + slope + n[1])
+    assert np.abs(pl - slope).max() < 6e-6
+    # equal light stays equal, and less noise does not mean a harder stretch
+    a, b = d.stretch(ha + n[0], ha + 3e-4 + n[1])
+    assert abs(a[250:270, 290:310].mean() - b[250:270, 290:310].mean()) < 0.01
+    c, _ = d.stretch(ha + n[0] / 5, ha + n[1] / 5)
+    assert abs(c[250:270, 290:310].mean() - a[250:270, 290:310].mean()) < 0.02
+    for p in ("foraxx", "hoo"):
+        z = d.palette(a, b, p)
+        assert z.shape == (3, 600, 600) and np.isfinite(z).all()
+    # skipped blocks show up as untouched grain
+    g = n[:1] * 0.2
+    g[:, :200, :200] = n[:1, :200, :200]
+    k = d.grain_left(n[:1], g)
+    assert abs((k > 0.9).mean() - 4 / 36) < 1e-6 and abs(np.median(k) - 0.2) < 0.02
+    # stars: greenish average star becomes white, bright cores are allowed to clip
+    s = np.zeros((3, 600, 600), "f4")
+    for i, j in r.integers(20, 580, (150, 2)):
+        s += np.array([0.84, 1, 0.76], "f4")[:, None, None] * r.uniform(0.01, 0.5) * np.exp(-((x - i) ** 2 + (y - j) ** 2) / 4)
+    q, rg, bg, m = d.stars(s)
+    assert abs(rg - 0.84) < 0.03 and abs(bg - 0.76) < 0.03 and q.max() > 0.9
+    with pytest.raises(ValueError):
+        d.split(rgb[:1], d.SENSORS["imx462"])
