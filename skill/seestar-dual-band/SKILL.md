@@ -10,6 +10,8 @@ So this is two narrowband images in one colour file, and the usual colour workfl
 
 The recipe comes from a finished image: the Jellyfish Nebula (IC 443), two panels, 17.4 hours with a Seestar S50.
 Values marked (S50) belong to that camera. Measure again for another one.
+Without BlurX, StarX or NoiseX: `docs/tools.md` in the tool folder has the alternatives.
+Background for the person: [Seestar images in PixInsight](https://owlastro.com/guides/seestar-pixinsight) and [the LP filter](https://owlastro.com/guides/seestar-lp-filter) on Owl Astro.
 
 ## Order
 

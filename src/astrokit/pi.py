@@ -97,6 +97,8 @@ def _roi(P, rgb):
 
 
 def spcc(P, log):
+    if "L" in P.chans:
+        xisf.write(P.w("L.xisf"), source(P)[0].clip(0, 1))  # also the start for other tools than rc
     if "R" not in P.chans:
         return log("no colour channels: SPCC skipped")
     from .mosaic import Canvas

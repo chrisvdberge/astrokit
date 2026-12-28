@@ -1,5 +1,7 @@
 # Examples
 
+From [astrokit](../README.md), made for [Owl Astro](https://owlastro.com).
+
 Images by Christian van den Berge. The photos in this folder are not covered by the MIT licence of the code: ask before you use them elsewhere.
 
 ## Dual-band: the Jellyfish Nebula

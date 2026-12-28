@@ -5,8 +5,10 @@ description: Process integrated deep-sky masters (mono L/R/G/B or colour, one fi
 
 # astrokit
 
-Runs from masters to a first finished image. The tool does the arithmetic; you check every stage and choose the look.
-Read `README.md` in the astrokit folder for all settings. This file is about judgement.
+From stacked masters to a finished image. You check every stage and choose the look; the commands do the arithmetic.
+This file is about judgement. All settings are in `docs/commands.md` in the astrokit folder. If a command doesn't fit the data, do that step another way and keep the checks.
+Without BlurXTerminator, StarXTerminator or NoiseXTerminator: `docs/tools.md` has the alternatives, their order and the file names to use.
+Background for the person: [Owl Astro guides](https://owlastro.com/guides).
 
 ## Run it
 
