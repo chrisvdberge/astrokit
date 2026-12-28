@@ -20,6 +20,73 @@ def sky(a):
     return float(np.percentile(v, 25)), float(max(n, 1e-9))
 
 
+def halo(a, x, y, radius=600, nebula=None, core=45, ring=20, smooth=3.0, bs=4):
+    """Glow that StarX leaves around a very bright star, for each channel: a profile per ring plus a sideways
+    (sine and cosine) part, on top of a tilted sky. Fitted only in directions without nebula.
+    nebula: (angle, half width) in degrees to leave out; 0 = right, 90 = down, 180 = left, 270 = up.
+    Returns the model and a table of what is left per direction."""
+    c, h, w = a.shape
+    H, W = h // bs, w // bs
+    small = np.stack([cv2.resize(k[:H * bs, :W * bs], (W, H), interpolation=cv2.INTER_AREA) for k in a]).astype("f8")
+    whole = cv2.resize((a[:, :H * bs, :W * bs] != 0).all(0).astype("f4"), (W, H), interpolation=cv2.INTER_AREA) > 0.999
+    yy, xx = np.mgrid[:H, :W] * bs + (bs - 1) / 2
+    rr, an = np.hypot(xx - x, yy - y), np.arctan2(yy - y, xx - x)
+    away = np.ones_like(whole)
+    if nebula is not None:
+        away = np.abs((np.degrees(an) - nebula[0] + 180) % 360 - 180) > nebula[1]
+    m = whole & away & (rr < radius + 200)
+    nb = int(radius // ring)
+    if m.sum() < 20 * nb or (m & (rr > radius)).sum() < 200:
+        raise ValueError("too little free sky around the star; use a smaller --radius or a narrower --nebula")
+    k = np.minimum((rr[m] // ring).astype(int), nb)
+    A = np.zeros((k.size, 3 + 3 * nb))
+    A[:, 0], A[:, 1], A[:, 2] = 1, (xx[m] - x) / 500, (yy[m] - y) / 500
+    i = np.nonzero(k < nb)[0]
+    for q, f in enumerate((np.ones(k.size), np.sin(an[m]), np.cos(an[m]))):
+        A[i, 3 + q * nb + k[i]] = f[i]
+    D = np.zeros((3 * (nb - 2), 3 + 3 * nb))
+    for q in range(3):
+        for j in range(nb - 2):
+            D[q * (nb - 2) + j, 3 + q * nb + j:6 + q * nb + j] = 1, -2, 1
+    rc = (np.arange(nb) + 0.5) * ring
+    taper = np.clip((radius - rc) / (3 * ring), 0, 1)
+    Y, X = np.mgrid[:h, :w].astype("f4")
+    R, T = np.hypot(X - x, Y - y), np.arctan2(Y - y, X - x)
+    out, table = np.zeros_like(a), []
+    for ch in range(c):
+        z, ok = small[ch][m], np.ones(k.size, bool)
+        for _ in range(4):
+            sc = smooth * np.sqrt(ok.sum() / (3 * nb))
+            v = np.linalg.lstsq(np.vstack([A[ok], D * sc]), np.r_[z[ok], np.zeros(len(D))], rcond=None)[0]
+            res = z - A @ v
+            ok = np.abs(res) < 3 * 1.4826 * np.median(np.abs(res[ok])) + 1e-15
+        g = [np.interp(R, np.r_[0, rc, radius], np.r_[t[0], t, 0], right=0) for t in (v[3 + q * nb:3 + (q + 1) * nb] * taper for q in range(3))]
+        out[ch] = g[0] + g[1] * np.sin(T) + g[2] * np.cos(T)
+        left = small[ch] - (v[0] + v[1] * (xx - x) / 500 + v[2] * (yy - y) / 500) - cv2.resize(out[ch][:H * bs, :W * bs], (W, H), interpolation=cv2.INTER_AREA)
+        row = []
+        for d0 in (0, 90, 180, 270):
+            u = m & (rr > core) & (rr < radius) & (np.abs((np.degrees(an) - d0 + 180) % 360 - 180) < 45)
+            row.append(float(np.median(left[u])) if u.sum() > 50 else np.nan)
+        table.append((float(g[0].max()), row))
+    return out.astype("f4"), table
+
+
+def patch(a, x, y, core, angle):
+    """Cover the smudge on the star itself with sky from beside it, in the given direction, with a soft edge."""
+    h, w = a.shape[1:]
+    dx, dy = (int(round(3 * core * f(np.radians(angle)))) for f in (np.cos, np.sin))
+    x, y, n = int(round(x)), int(round(y)), int(core)
+    if min(x - n, x + dx - n, y - n, y + dy - n) < 0 or max(x + n, x + dx + n) >= w or max(y + n, y + dy + n) >= h:
+        raise ValueError("no room for the core patch; use --core 0 and repair the star by hand")
+    yy, xx = np.mgrid[-n:n + 1, -n:n + 1]
+    t = np.clip((n - np.hypot(xx, yy)) / (0.4 * n), 0, 1)
+    t = t * t * (3 - 2 * t)
+    out = a.copy()
+    A, B = a[:, y - n:y + n + 1, x - n:x + n + 1], a[:, y + dy - n:y + dy + n + 1, x + dx - n:x + dx + n + 1]
+    out[:, y - n:y + n + 1, x - n:x + n + 1] = A * (1 - t) + B * t
+    return out
+
+
 def split(rgb, coef):
     if rgb.shape[0] != 3:
         raise ValueError("split needs a colour image")
@@ -110,11 +177,21 @@ def screen(a, b):
     return 1 - (1 - a) * (1 - b)
 
 
-def curves(y, black=0.0, saturation=1.0):
-    """Darker sky and stronger colour for the starless image. Taste, not measurement."""
+def curves(y, black=0.0, saturation=1.0, dark_colour=1.0, neutral=False):
+    """Darker sky and stronger colour for the starless image. Taste, not measurement.
+    dark_colour < 1 takes colour out of the sky and the faintest light only, against red and teal blotches."""
+    if neutral:
+        l = [np.percentile(c[c != 0], 25) for c in y]
+        y = y + (np.mean(l) - np.array(l, "f4"))[:, None, None] * (y != 0).any(0)
     y = np.clip((y - black) / (1 - black), 0, 1)
     m = y.mean(0)
-    return np.clip(m + (y - m) * saturation, 0, 1)
+    k = saturation
+    if dark_colour != 1:
+        g = np.tensordot(np.array([0.2126, 0.7152, 0.0722], "f4"), y, 1)
+        s0 = np.percentile(g[g > 0], 25)
+        t = np.clip((g - s0) / max(s0, 1e-3), 0, 1)
+        k = saturation * (dark_colour + (1 - dark_colour) * t * t * (3 - 2 * t))
+    return np.clip(m + (y - m) * k, 0, 1)
 
 
 class _Pix:
@@ -216,6 +293,12 @@ def main(argv=None):
     q.add_argument("--sharpen-nonstellar", type=float, default=0.6)
     q.add_argument("--crop", type=int, nargs=4, metavar=("X", "Y", "W", "H"))
     q.add_argument("--mldenoise", type=float, default=0.0, metavar="AMOUNT", help="also run MLDenoise, between BlurX and StarX, e.g. 0.6; then skip 'denoise'")
+    g = sub.add_parser("halo", help="linear starless image: remove the glow around a very bright star -> starless_halo.xisf and halo_model.xisf")
+    g.add_argument("starless")
+    g.add_argument("--star", type=float, nargs=2, required=True, metavar=("X", "Y"))
+    g.add_argument("--radius", type=float, default=600, help="px where the glow ends")
+    g.add_argument("--nebula", type=float, nargs=2, metavar=("ANGLE", "HALFWIDTH"), help="direction to leave out: 0 right, 90 down, 180 left, 270 up")
+    g.add_argument("--core", type=float, default=45, help="px around the star to cover with nearby sky; 0 = off")
     a = sub.add_parser("split", help="linear starless image -> Ha.xisf and OIII.xisf")
     a.add_argument("starless")
     a.add_argument("--sensor", choices=SENSORS, default="imx462")
@@ -234,7 +317,9 @@ def main(argv=None):
     c.add_argument("--star-brightness", type=float, default=2000)
     c.add_argument("--black", type=float, default=0.0, help="darkens the sky, e.g. 0.08")
     c.add_argument("--saturation", type=float, default=1.0)
-    for p in (q, a, b, n, c):
+    c.add_argument("--dark-colour", type=float, default=1.0, help="below 1: less colour in the sky, e.g. 0.35 against red and teal blotches")
+    c.add_argument("--neutral", action="store_true", help="make the sky neutral")
+    for p in (q, g, a, b, n, c):
         p.add_argument("--out", type=Path, default=Path("dualband"))
         p.add_argument("--force", action="store_true", help="overwrite")
     o = ap.parse_args(argv)
@@ -247,6 +332,16 @@ def main(argv=None):
             prepare(o.stack, o.out, o.sharpen_stars, o.sharpen_nonstellar, o.mldenoise, o.crop)
         elif o.cmd == "denoise":
             denoise([o.ha, o.oiii], o.out, o.amount)
+        elif o.cmd == "halo":
+            im = xisf.read(o.starless)
+            M, tab = halo(im, *o.star, o.radius, o.nebula, o.core)
+            print("glow at the star, and what is left to the right, below, left, above (nan = not measured):")
+            for nm, (pk, row) in zip("RGB", tab):
+                print(f"  {nm} {pk:.2e} | " + "  ".join(f"{v:+.1e}" for v in row))
+            y = np.where(im != 0, im - M, 0)
+            if o.core:
+                y = patch(y, *o.star, o.core, (o.nebula[0] + 180) if o.nebula else 0)
+            _save(o.out, "halo_model", M, o.force), _save(o.out, "starless_halo", y, o.force)
         elif o.cmd == "split":
             coef = np.reshape(o.coef, (2, 3)) if o.coef else SENSORS[o.sensor]
             h, x = split(xisf.read(o.starless), coef)
@@ -264,7 +359,7 @@ def main(argv=None):
             print(f"median H-alpha {np.median(h[h > 0]):.3f}, OIII {np.median(x[x > 0]):.3f}")
             _save(o.out, "Ha_st", h, o.force), _save(o.out, "OIII_st", x, o.force)
         else:
-            y = curves(palette(_mono(o.ha), _mono(o.oiii), o.palette), o.black, o.saturation)
+            y = curves(palette(_mono(o.ha), _mono(o.oiii), o.palette), o.black, o.saturation, o.dark_colour, o.neutral)
             _save(o.out, f"{o.palette}_starless", y, o.force, True)
             if o.stars:
                 s, rg, bg, n = stars(xisf.read(o.stars), o.star_brightness)

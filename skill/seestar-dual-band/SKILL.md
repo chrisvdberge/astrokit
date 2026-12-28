@@ -19,7 +19,7 @@ Values marked (S50) belong to that camera. Measure again for another one.
 | 2 | Mosaic, if any | solve, put on one canvas, join. Before anything else |
 | 3 | Crop | no black or ragged borders left |
 | 4 | BlurX, (MLDenoise), StarX | `astrokit-dualband prepare` |
-| 5 | Halo of a very bright star, if any | by hand, on the linear starless image |
+| 5 | Halo of a very bright star, if any | `astrokit-dualband halo` |
 | 6 | Split into H-alpha and OIII | `astrokit-dualband split` |
 | 7 | One stretch for both | `astrokit-dualband stretch` |
 | 8 | NoiseX, unless MLDenoise was used | `astrokit-dualband denoise` |
@@ -60,6 +60,8 @@ Look at the line `slope only in OIII` from `split`. If it is about as large as t
 
 - The slope is what OIII has and H-alpha does not. A real OIII cloud across the whole field looks the same to this test, so check a deep reference image.
 - Remove a bright star's halo first: it upsets the fit.
+- Only OIII gets this correction. H-alpha was flat to 1/10 of the noise.
+- The Jellyfish needed it: +/-16e-6 across the field, about as strong as the faint OIII. Within each panel H-alpha and OIII sloped equally, so it came from the join, not from the sky.
 
 ## 3. Crop
 
@@ -93,11 +95,25 @@ mldenoise_model = "/path/to/MLDenoise_v42.xmlm"
 
 BlurX: nonstellar 0.60, star sharpening 0. Star shape is still corrected. Sharpened stars become flat discs after the stretch.
 
-## 5. A very bright star
+## 5. The halo of a very bright star
 
-StarX takes the star and leaves a wide halo. Fit a smooth radial profile to it, only in directions without nebula, and subtract it before the split.
-Add a sine and cosine term: a round-only model took away too much on one side.
-This is hand work and not in the tool. If you leave the halo in, say so.
+StarX takes the star and leaves a wide, faint glow. Eta Geminorum left one of about 570 px radius, a third of the image and 5 to 7 times the noise. Look for it on the starless image with a hard stretch.
+Do this **before the split**, so the halo doesn't end up in both H-alpha and OIII, and before the slope of step 6.
+
+```bash
+uv run --project <tool folder> astrokit-dualband halo work/starless.xisf --star 1361 647 --radius 600 --nebula 180 55 --out work
+```
+
+Then split `starless_halo.xisf`.
+
+- `--star`: the position in pixels. `--radius`: where the glow ends. Take it a bit too wide.
+- `--nebula ANGLE HALFWIDTH`: the direction to leave out of the fit. 0 is right, 90 down, 180 left, 270 up. Without it the nebula is taken for halo.
+- The model is a profile per ring plus a sideways part. A round-only model was wrong: it left a dark disc on one side and a faint ring on the other.
+- `--core 45` covers the smudge on the star itself with nearby sky. That area is repaired, not measured. Say so.
+- Check the table: what is left should be well below the pixel noise. `nan` on the nebula side means nothing was measured there and the model is extended into it.
+- Compare before and after with the **same** stretch. Two autostretches make the darker image look worse than it is.
+- Dark gaps in the nebula near the star look darker afterwards. To test if that is too much, compare them with gaps outside the halo. If the difference is the same close to the star and far from it, the model is fine.
+- A clone stamp is no answer for a glow this wide.
 
 ## 6. Split
 
@@ -121,7 +137,10 @@ Want more OIII? That is allowed, but it is a choice. Report it.
 
 For plain colour: skip the split. Run SPCC on the linear image before StarX (it needs the stars), or set the average star to white. On the Heart Nebula every other palette made the background blotchy.
 
-`--black` darkens the sky and `--saturation` strengthens colour. Both are taste. 0.10 and 1.6 came close to the finished Jellyfish. Show the plain version next to it.
+Red and teal blotches in the dark parts? On the Jellyfish they were mostly real: both panels, shot on different nights, showed the same ones. NoiseX and MLDenoise don't remove them.
+`--dark-colour 0.35` takes most colour out of the darkest parts only, and `--neutral` makes the sky neutral. Both are used after the halo and slope are gone, not instead of that.
+
+`--black` darkens the sky and `--saturation` strengthens colour. Both are taste. 0.10 and 1.6, with `--dark-colour 0.35 --neutral`, came close to the finished Jellyfish, which is darker and calmer still. Show the plain version next to it.
 
 ## Stars
 
@@ -135,8 +154,8 @@ Through the filter stars come out green in raw colour (S50: red 0.84 and blue 0.
 
 ## Report
 
-Frames and hours used, crop, noise tool with its amount and stage, slope removed or not, palette, black and saturation, what was done by hand, what was estimated.
+Frames and hours used, crop, noise tool with its amount and stage, halo and slope removed or not, palette, black and saturation, what was done by hand, what was estimated.
 
 ## Tested on
 
-One finished target, the Jellyfish mosaic, on one Mac. The split gave the same H-alpha and OIII as DBXtract (correlation 1.000). Star colours came out within 0.02 of the first measurement.
+One finished target, the Jellyfish mosaic, on one Mac. The split gave the same H-alpha and OIII as DBXtract (correlation 1.000). Star colours came out within 0.02 of the first measurement. The halo model matched the one made by hand in the first session (correlation 0.999, largest difference a quarter of the pixel noise).

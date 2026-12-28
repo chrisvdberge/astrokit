@@ -90,10 +90,11 @@ Start from the linear stack **without** SPCC, because the split needs raw sensor
 | Step | What it does |
 |---|---|
 | `astrokit-dualband prepare stack.xisf` | PixInsight: BlurX and StarX. `--crop X Y W H` cuts off empty borders, `--mldenoise 0.9` runs MLDenoise in between |
+| `astrokit-dualband halo starless.xisf --star X Y` | only with a very bright star: fits and removes the glow StarX leaves. `--nebula ANGLE HALFWIDTH` keeps the nebula out of the fit |
 | `astrokit-dualband split starless.xisf` | H-alpha and OIII; reports a slope that only OIII has, `--remove-tilt` takes it out |
 | `astrokit-dualband stretch Ha.xisf OIII.xisf` | the same curve for both |
 | `astrokit-dualband denoise Ha_st.xisf OIII_st.xisf` | PixInsight: NoiseX. Skip this after MLDenoise |
-| `astrokit-dualband finish Ha OIII --stars stars.xisf` | Foraxx or HOO palette, white balance for the stars, PNG and XISF |
+| `astrokit-dualband finish Ha OIII --stars stars.xisf` | Foraxx or HOO palette, white balance for the stars, PNG and XISF. `--dark-colour 0.35 --neutral` calms the sky |
 
 NoiseX and MLDenoise belong at different stages. MLDenoise skips parts of starless and stretched images, so it runs on the linear image with the stars in.
 

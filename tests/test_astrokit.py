@@ -144,3 +144,30 @@ def test_dualband():
     assert abs(rg - 0.84) < 0.03 and abs(bg - 0.76) < 0.03 and q.max() > 0.9
     with pytest.raises(ValueError):
         d.split(rgb[:1], d.SENSORS["imx462"])
+
+
+def test_halo_and_dark_colour():
+    import pytest
+    from astrokit import dualband as d
+    r = np.random.default_rng(5)
+    y, x = np.mgrid[:900, :1000].astype("f4")
+    R, T = np.hypot(x - 600, y - 450), np.arctan2(y - 450, x - 600)
+    glow = 6e-5 * np.clip(1 - R / 300, 0, 1) * (1 + 0.25 * np.sin(T))      # lopsided on purpose
+    neb = 2e-4 * np.exp(-((x - 200) ** 2 + (y - 450) ** 2) / 2 / 70 ** 2)  # nebula on the left
+    im = np.stack([6e-3 + glow * k + neb + r.normal(0, 1e-5, R.shape) for k in (1, .8, .7)]).astype("f4")
+    M, tab = d.halo(im, 600, 450, radius=320, nebula=(180, 55))
+    for ch, k in enumerate((1, .8, .7)):
+        e = np.abs(M[ch] - glow * k)[R > 30]
+        assert np.percentile(e, 99) < 6e-6
+        assert np.nanmax(np.abs(tab[ch][1])) < 3e-6 and np.isnan(tab[ch][1][2])
+    assert M[:, R > 330].max() == 0
+    p = d.patch(im - M, 600, 450, 40, 0)
+    assert np.array_equal(p[:, R > 60], (im - M)[:, R > 60]) and np.isfinite(p).all()
+    with pytest.raises(ValueError):
+        d.patch(im, 990, 450, 40, 0)
+    # colour leaves the dark part, not the bright part
+    z = np.full((3, 100, 100), 0.1, "f4")
+    z[0] += 0.02
+    z[:, 60:] = np.array([0.6, 0.4, 0.3], "f4")[:, None, None]
+    q = d.curves(z, dark_colour=0.35)
+    assert np.ptp(q[:, 5, 5]) < 0.5 * np.ptp(z[:, 5, 5]) and np.allclose(q[:, 90, 5], z[:, 90, 5], atol=1e-5)
