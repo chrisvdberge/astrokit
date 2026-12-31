@@ -2,7 +2,7 @@
 
 The scripts behind the image in [Real colours from an infrared telescope?](https://owlastro.com/guides/roman-filters-natural-colour), from the public archive tiles to the 14,688 × 9,547 px picture.
 
-This is a worked example, not a general tool. Tile numbers, image size and the framing are those of this one field. For other data, read [the skill](../../skill/space-telescope-colour/SKILL.md) and use these as a pattern.
+This is a worked example, not a general tool. Tile numbers, image size and the framing are those of this one field. For other data, read [the skill](../../skill/space-telescope/SKILL.md) and use these as a pattern.
 
 ## Run it
 

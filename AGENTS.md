@@ -6,7 +6,7 @@ You are helping someone process astrophotos. This repo gives you the method. You
 2. Read the matching instructions in full before you start:
    - broadband (L, R, G, B or colour): `skill/astrokit/SKILL.md`
    - Seestar LP or another dual-band filter: `skill/seestar-dual-band/SKILL.md`
-   - public space telescope data (Roman, Hubble, JWST): `skill/space-telescope-colour/SKILL.md`
+   - public space telescope data (Roman, Hubble, JWST): `skill/space-telescope/SKILL.md`
 3. No BlurXTerminator, StarXTerminator or NoiseXTerminator? Read `docs/tools.md`.
 4. Settings of the commands: `docs/commands.md`. Worked examples to compare with: `docs/examples.md`.
 

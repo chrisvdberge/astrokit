@@ -21,7 +21,7 @@ It starts from stacked images and covers three routes:
 |---|---|
 | Broadband: L, R, G, B or a colour camera, one field or a mosaic | [skill/astrokit](skill/astrokit/SKILL.md) |
 | Seestar with the LP filter, or another dual-band filter (H-alpha + OIII) | [skill/seestar-dual-band](skill/seestar-dual-band/SKILL.md) |
-| Public space telescope data: which filter gets which colour? Tested on Roman's M51 | [skill/space-telescope-colour](skill/space-telescope-colour/SKILL.md) |
+| Public space telescope data, from archive tiles to picture: joining, repairs, stars and nebula apart, palettes. Tested on four Roman objects | [skill/space-telescope](skill/space-telescope/SKILL.md) |
 
 ## How to use it
 
@@ -41,7 +41,7 @@ With Claude Code you can install the skills once, so that it finds them by itsel
 cd astrokit
 ln -s "$PWD/skill/astrokit" ~/.claude/skills/astrokit
 ln -s "$PWD/skill/seestar-dual-band" ~/.claude/skills/seestar-dual-band
-ln -s "$PWD/skill/space-telescope-colour" ~/.claude/skills/space-telescope-colour
+ln -s "$PWD/skill/space-telescope" ~/.claude/skills/space-telescope
 ```
 
 An LLM in a chat window can't run anything, but it can read the skills and guide you through the steps in your own software.
@@ -64,6 +64,8 @@ Straight from the tool, without retouching afterwards. More about both, next to 
 [![Lupus III made with astrokit](docs/lupus3.jpg)](docs/examples.md#broadband-lupus-iii)
 
 **Space telescope:** M51 by Roman, from 330 archive tiles, with a green channel blended from two filters. The picture and the reasoning are in [Real colours from an infrared telescope?](https://owlastro.com/guides/roman-filters-natural-colour), the scripts in [examples/roman-m51](examples/roman-m51/README.md).
+
+For a nebula full of stars there is the [Cygnus Wall](examples/roman-cygnus-wall/README.md), with the stars split off and calibrated apart, and for gas and knots in their own colours the [Helix](examples/roman-helix/README.md).
 
 ## What you need
 
@@ -101,7 +103,7 @@ The reasons behind the instructions, with measurements and pictures:
 - [What deconvolution is](https://owlastro.com/guides/what-is-deconvolution) and [BlurXTerminator by the numbers](https://owlastro.com/guides/blurxterminator-by-the-numbers)
 - [NoiseXTerminator vs MLDenoise](https://owlastro.com/guides/noisexterminator-vs-mldenoise) and [when to reduce noise](https://owlastro.com/guides/noise-reduction-linear-or-stretched)
 - [Is that gradient real?](https://owlastro.com/guides/is-that-gradient-real) and [matching the panels of a mosaic](https://owlastro.com/guides/mosaic-panel-matching)
-- [Real colours from an infrared telescope?](https://owlastro.com/guides/roman-filters-natural-colour)
+- Space telescope data: [Real colours from an infrared telescope?](https://owlastro.com/guides/roman-filters-natural-colour), [the Antennae](https://owlastro.com/guides/antennae-with-roman) and [the Helix](https://owlastro.com/guides/helix-with-roman)
 - [All guides](https://owlastro.com/guides) and the [gallery](https://owlastro.com/gallery)
 
 ## Licence

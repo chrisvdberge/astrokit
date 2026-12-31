@@ -171,3 +171,13 @@ def test_halo_and_dark_colour():
     z[:, 60:] = np.array([0.6, 0.4, 0.3], "f4")[:, None, None]
     q = d.curves(z, dark_colour=0.35)
     assert np.ptp(q[:, 5, 5]) < 0.5 * np.ptp(z[:, 5, 5]) and np.allclose(q[:, 90, 5], z[:, 90, 5], atol=1e-5)
+
+
+def test_space_telescope_palettes():
+    import importlib.util, pathlib
+    p = pathlib.Path(__file__).parents[1] / "skill/space-telescope/palettes.py"; s = importlib.util.spec_from_file_location("palettes", p); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+    one = np.ones((40, 40)); r, g, b = m.less_green(np.stack([.2 * one, .8 * one, .8 * one]), 1)      # teal gas: green comes down, red and blue stay
+    assert np.allclose(g, .5) and np.allclose(r, .2) and np.allclose(b, .8)
+    dust = np.stack([.8 * one, .45 * one, .2 * one]); assert np.allclose(m.less_green(dust, 1), dust)      # orange dust stays
+    gas = m.gas_and_knots(one, 0 * one, .04 * one, .15 * one); star = m.gas_and_knots(one, one, one, one)
+    assert gas[2].mean() > 1.3 * gas[0].mean() and np.allclose(star, 1, atol=.01)      # gas blue, stars neutral
