@@ -14,7 +14,7 @@ Tested on four objects, all Roman. For Hubble, JWST or Euclid the reasoning is t
 | M51 | galaxy | green blended from two filters, levelling on empty sky | [guide](https://owlastro.com/guides/roman-filters-natural-colour), `examples/roman-m51/` |
 | Antennae | merging galaxies | plain filter order was right at once with F158, F087, F062 | [guide](https://owlastro.com/guides/antennae-with-roman) |
 | Helix | planetary nebula | gas and knots in their own colours, two sky grids | [guide](https://owlastro.com/guides/helix-with-roman), `examples/roman-helix/` |
-| Cygnus Wall | nebula full of stars | no empty sky, stars split and calibrated apart, NASA's colour order | `examples/roman-cygnus-wall/` |
+| Cygnus Wall | nebula full of stars | no empty sky, stars split and calibrated apart, NASA's colour order | [guide](https://owlastro.com/guides/cygnus-wall-with-roman), `examples/roman-cygnus-wall/` |
 
 **Which route?** Galaxy with empty sky around it: follow M51. Nebula that fills the frame: follow the Cygnus Wall.
 

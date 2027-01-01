@@ -1,6 +1,6 @@
 # The Cygnus Wall with the Roman Space Telescope
 
-The scripts behind an image of the Cygnus Wall, part of the North America Nebula, from the public archive tiles to the 4826 × 4826 px picture. It shows the route for a nebula in a rich star field: no empty sky, stars split from the nebula, and stars calibrated apart.
+The scripts behind the image in [The Cygnus Wall with Roman](https://owlastro.com/guides/cygnus-wall-with-roman), from the public archive tiles to the 4826 × 4826 px picture. It shows the route for a nebula in a rich star field: no empty sky, stars split from the nebula, and stars calibrated apart.
 
 This is a worked example, not a general tool. Tile numbers, image size and the scratch are those of this one field. For other data, read [the skill](../../skill/space-telescope/SKILL.md) and use these as a pattern.
 

@@ -103,7 +103,7 @@ The reasons behind the instructions, with measurements and pictures:
 - [What deconvolution is](https://owlastro.com/guides/what-is-deconvolution) and [BlurXTerminator by the numbers](https://owlastro.com/guides/blurxterminator-by-the-numbers)
 - [NoiseXTerminator vs MLDenoise](https://owlastro.com/guides/noisexterminator-vs-mldenoise) and [when to reduce noise](https://owlastro.com/guides/noise-reduction-linear-or-stretched)
 - [Is that gradient real?](https://owlastro.com/guides/is-that-gradient-real) and [matching the panels of a mosaic](https://owlastro.com/guides/mosaic-panel-matching)
-- Space telescope data: [Real colours from an infrared telescope?](https://owlastro.com/guides/roman-filters-natural-colour), [the Antennae](https://owlastro.com/guides/antennae-with-roman) and [the Helix](https://owlastro.com/guides/helix-with-roman)
+- Space telescope data: [Real colours from an infrared telescope?](https://owlastro.com/guides/roman-filters-natural-colour), [the Antennae](https://owlastro.com/guides/antennae-with-roman), [the Helix](https://owlastro.com/guides/helix-with-roman) and [the Cygnus Wall](https://owlastro.com/guides/cygnus-wall-with-roman)
 - [All guides](https://owlastro.com/guides) and the [gallery](https://owlastro.com/gallery)
 
 ## Licence
